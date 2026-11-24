@@ -1,0 +1,7 @@
+.git
+.gitignore
+.env
+.agents
+docs
+vendor
+*.log

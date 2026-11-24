@@ -1,0 +1,6 @@
+docs/
+.env
+.agents/
+docs
+vendor
+*.log
