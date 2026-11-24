@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Principal — HelpDesk Soporte</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+  <style>
+    /* Estilos del Dashboard */
+    .app-header {
+      background: var(--color-bg-surface);
+      border-bottom: 1px solid var(--color-border);
+      padding: var(--space-3) var(--space-4);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: calc(100vh - 65px);
+    }
+    @media (max-width: 768px) {
+      .dashboard-layout {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+    }
+    .sidebar {
+      background: var(--color-bg-surface);
+      border-right: 1px solid var(--color-border);
+      padding: var(--space-4);
+    }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      color: var(--color-text-main);
+      text-decoration: none;
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      margin-bottom: var(--space-1);
+      cursor: pointer;
+    }
+    .nav-link:hover {
+      background: var(--color-bg-subtle);
+    }
+    .nav-link.active {
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+    }
+    .main-content {
+      padding: var(--space-6);
+      overflow-y: auto;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-4);
+      margin-bottom: var(--space-6);
+    }
+    .kpi-card {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+    }
+    .kpi-num {
+      font-size: var(--font-size-3xl);
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+    .kpi-label {
+      color: var(--color-text-muted);
+      font-size: var(--font-size-sm);
+    }
+    .table-container {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: var(--font-size-sm);
+    }
+    th, td {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--color-border);
+    }
+    th {
+      background: var(--color-bg-subtle);
+      font-weight: 600;
+      color: var(--color-text-muted);
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:hover td {
+      background: #fafafa;
+    }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: var(--space-4);
+    }
+    .modal-box {
+      background: var(--color-bg-surface);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 650px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: var(--space-6);
+      box-shadow: var(--shadow-lg);
+    }
+    .timeline {
+      position: relative;
+      padding-left: var(--space-6);
+      margin-top: var(--space-4);
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--color-border);
+    }
+    .timeline-item {
+      position: relative;
+      margin-bottom: var(--space-4);
+    }
+    .timeline-dot {
+      position: absolute;
+      left: -24px;
+      top: 4px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--color-primary);
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div style="display:flex; align-items:center; gap:var(--space-3);">
+      <h2 style="margin:0; font-size:var(--font-size-lg);">HelpDesk Soporte</h2>
+    </div>
+    <div class="user-info">
+      <span id="header-user-name" style="font-weight:600;">Cargando...</span>
+      <span id="header-user-rol"></span>
+      <button id="btn-logout" class="btn btn-secondary btn-sm" type="button">Cerrar Sesión</button>
+    </div>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <nav id="sidebar-nav">
+        <a class="nav-link active" data-view="tickets">Tickets</a>
+        <a class="nav-link" data-view="dashboard" id="nav-dashboard" style="display:none;">Métricas</a>
+        <a class="nav-link" data-view="invitaciones" id="nav-invitaciones" style="display:none;">Invitaciones</a>
+        <a class="nav-link" data-view="usuarios" id="nav-usuarios" style="display:none;">Usuarios</a>
+        <a class="nav-link" data-view="categorias" id="nav-categorias" style="display:none;">Categorías</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <div id="view-feedback"></div>
+      <div id="view-container"></div>
+    </main>
+  </div>
+
+  <!-- Contenedor dinámico de Modales -->
+  <div id="modal-root"></div>
+
+  <script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>
