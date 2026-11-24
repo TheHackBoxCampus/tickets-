@@ -1,0 +1,16 @@
+{
+    "name": "helpdesk/tickets",
+    "description": "Sistema Web de Gestion de Tickets",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "require": {
+        "flightphp/core": "^3.19",
+        "vlucas/phpdotenv": "^5.8",
+        "google/apiclient": "^2.20",
+        "ramsey/uuid": "^4.10"
+    }
+}
