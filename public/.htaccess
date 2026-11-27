@@ -1,5 +1,9 @@
 RewriteEngine On
 
+# Preservar cabecera Authorization para tokens Bearer en PHP
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # Si el archivo o directorio existe físicamente, servirlo directamente
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
