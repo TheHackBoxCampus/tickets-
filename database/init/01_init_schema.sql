@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS `tickets` (
   `id_categoria` INT UNSIGNED NOT NULL,
   `usuario_generador` INT UNSIGNED NOT NULL,
   `encargado` INT UNSIGNED NULL,
+  `multimedia` VARCHAR(255) NULL DEFAULT NULL,
   `fecha_creacion` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_ticket`),
   KEY `idx_tickets_estado` (`id_estado`),
