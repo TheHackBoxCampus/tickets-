@@ -76,6 +76,7 @@ final class AuthService
      */
     public function getGoogleAuthUrl(?string $rawInvitationToken = null): string
     {
+        self::startSession();
         $client = $this->getGoogleClient();
 
         $stateData = [
@@ -83,7 +84,9 @@ final class AuthService
         ];
 
         if (!empty($rawInvitationToken)) {
-            $stateData['token'] = trim($rawInvitationToken);
+            $_SESSION['pending_invitation_token'] = trim($rawInvitationToken);
+        } else {
+            unset($_SESSION['pending_invitation_token']);
         }
 
         $client->setState(rtrim(strtr(base64_encode((string)json_encode($stateData)), '+/', '-_'), '='));
@@ -110,16 +113,13 @@ final class AuthService
             throw new RuntimeException('Google no retornó un id_token válido.');
         }
 
-        $invitationToken = null;
-        if (!empty($rawState)) {
+        $invitationToken = $_SESSION['pending_invitation_token'] ?? null;
+        unset($_SESSION['pending_invitation_token']);
+
+        if (empty($invitationToken) && !empty($rawState)) {
             $decodedJson = base64_decode(strtr($rawState, '-_', '+/'), true);
             if ($decodedJson !== false) {
                 $decodedState = json_decode($decodedJson, true);
-                if (is_array($decodedState) && !empty($decodedState['token'])) {
-                    $invitationToken = (string)$decodedState['token'];
-                }
-            } else {
-                $decodedState = json_decode($rawState, true);
                 if (is_array($decodedState) && !empty($decodedState['token'])) {
                     $invitationToken = (string)$decodedState['token'];
                 }
@@ -131,7 +131,7 @@ final class AuthService
             throw new InvalidArgumentException('El token de Google no pudo ser verificado.');
         }
 
-        return $this->processGooglePayload($payload, $invitationToken);
+        return $this->processGooglePayload($payload, is_string($invitationToken) ? $invitationToken : null);
     }
 
     /**

@@ -49,14 +49,38 @@ final class AuthController
     }
 
     /**
+     * Extrae el token de invitación desde la cabecera Authorization: Bearer <token>.
+     */
+    private function extractBearerToken(): ?string
+    {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authHeader = $headers['Authorization']
+            ?? $headers['authorization']
+            ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? null)
+            ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null);
+
+        if (!is_string($authHeader)) {
+            return null;
+        }
+
+        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $authHeader, $matches) === 1) {
+            return trim($matches[1]);
+        }
+
+        return null;
+    }
+
+    /**
      * Retorna la URL de Google OAuth para que el cliente redirija.
      */
     public function googleUrl(): void
     {
-        $token = Flight::request()->query['token'] ?? null;
+        $bearerToken = $this->extractBearerToken();
+        $queryToken = Flight::request()->query['token'] ?? null;
+        $token = $bearerToken ?: ($queryToken ? trim((string)$queryToken) : null);
 
         try {
-            $url = $this->authService->getGoogleAuthUrl($token ? (string)$token : null);
+            $url = $this->authService->getGoogleAuthUrl($token);
             Flight::json([
                 'status' => 'success',
                 'url' => $url
@@ -118,7 +142,9 @@ final class AuthController
     {
         $data = Flight::request()->data->getData();
         $idToken = trim((string)($data['credential'] ?? ''));
-        $invitationToken = !empty($data['invitation_token']) ? trim((string)$data['invitation_token']) : null;
+        $bearerToken = $this->extractBearerToken();
+        $bodyToken = !empty($data['invitation_token']) ? trim((string)$data['invitation_token']) : null;
+        $invitationToken = $bearerToken ?: $bodyToken;
 
         if (empty($idToken)) {
             Flight::json([
