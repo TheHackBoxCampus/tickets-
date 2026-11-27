@@ -3,197 +3,156 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel Principal — HelpDesk Soporte</title>
+  <title>HelpDesk Soporte — Espacio de Trabajo</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('hd_theme');
+        var theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/css/app.css">
-  <style>
-    /* Estilos del Dashboard */
-    .app-header {
-      background: var(--color-bg-surface);
-      border-bottom: 1px solid var(--color-border);
-      padding: var(--space-3) var(--space-4);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-    .user-info {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-    }
-    .dashboard-layout {
-      display: grid;
-      grid-template-columns: 240px 1fr;
-      min-height: calc(100vh - 65px);
-    }
-    @media (max-width: 768px) {
-      .dashboard-layout {
-        grid-template-columns: 1fr;
-      }
-      .sidebar {
-        display: none;
-      }
-    }
-    .sidebar {
-      background: var(--color-bg-surface);
-      border-right: 1px solid var(--color-border);
-      padding: var(--space-4);
-    }
-    .nav-link {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--radius-md);
-      color: var(--color-text-main);
-      text-decoration: none;
-      font-size: var(--font-size-sm);
-      font-weight: 500;
-      margin-bottom: var(--space-1);
-      cursor: pointer;
-    }
-    .nav-link:hover {
-      background: var(--color-bg-subtle);
-    }
-    .nav-link.active {
-      background: var(--color-primary-light);
-      color: var(--color-primary);
-    }
-    .main-content {
-      padding: var(--space-6);
-      overflow-y: auto;
-    }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: var(--space-4);
-      margin-bottom: var(--space-6);
-    }
-    .kpi-card {
-      background: var(--color-bg-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      padding: var(--space-4);
-    }
-    .kpi-num {
-      font-size: var(--font-size-3xl);
-      font-weight: 700;
-      color: var(--color-primary);
-    }
-    .kpi-label {
-      color: var(--color-text-muted);
-      font-size: var(--font-size-sm);
-    }
-    .table-container {
-      background: var(--color-bg-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      overflow-x: auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-      font-size: var(--font-size-sm);
-    }
-    th, td {
-      padding: var(--space-3) var(--space-4);
-      border-bottom: 1px solid var(--color-border);
-    }
-    th {
-      background: var(--color-bg-subtle);
-      font-weight: 600;
-      color: var(--color-text-muted);
-    }
-    tr:last-child td {
-      border-bottom: none;
-    }
-    tr:hover td {
-      background: #fafafa;
-    }
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0, 0, 0, 0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: var(--space-4);
-    }
-    .modal-box {
-      background: var(--color-bg-surface);
-      border-radius: var(--radius-lg);
-      width: 100%;
-      max-width: 650px;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: var(--space-6);
-      box-shadow: var(--shadow-lg);
-    }
-    .timeline {
-      position: relative;
-      padding-left: var(--space-6);
-      margin-top: var(--space-4);
-    }
-    .timeline::before {
-      content: '';
-      position: absolute;
-      left: 7px;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: var(--color-border);
-    }
-    .timeline-item {
-      position: relative;
-      margin-bottom: var(--space-4);
-    }
-    .timeline-dot {
-      position: absolute;
-      left: -24px;
-      top: 4px;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--color-primary);
-    }
-  </style>
 </head>
 <body>
-  <header class="app-header">
-    <div style="display:flex; align-items:center; gap:var(--space-3);">
-      <h2 style="margin:0; font-size:var(--font-size-lg);">HelpDesk Soporte</h2>
-    </div>
-    <div class="user-info">
-      <span id="header-user-name" style="font-weight:600;">Cargando...</span>
-      <span id="header-user-rol"></span>
-      <button id="btn-logout" class="btn btn-secondary btn-sm" type="button">Cerrar Sesión</button>
-    </div>
-  </header>
+  <div class="app-shell">
+    <!-- Backdrop para menú lateral en móvil/tablet -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-  <div class="dashboard-layout">
-    <aside class="sidebar">
-      <nav id="sidebar-nav">
-        <a class="nav-link active" data-view="tickets">Tickets</a>
-        <a class="nav-link" data-view="dashboard" id="nav-dashboard" style="display:none;">Métricas</a>
-        <a class="nav-link" data-view="invitaciones" id="nav-invitaciones" style="display:none;">Invitaciones</a>
-        <a class="nav-link" data-view="usuarios" id="nav-usuarios" style="display:none;">Usuarios</a>
-        <a class="nav-link" data-view="categorias" id="nav-categorias" style="display:none;">Categorías</a>
-      </nav>
+    <!-- Sidebar estilo Linear / Plane -->
+    <aside id="app-sidebar" class="sidebar" aria-label="Navegación principal">
+      <div class="sidebar-header">
+        <div class="workspace-pill">
+          <span class="brand-mark" style="width:24px;height:24px;font-size:11px;">HD</span>
+          <span class="workspace-title">HelpDesk Soporte</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span id="header-user-rol"></span>
+          <button id="btn-close-sidebar" class="btn btn-ghost btn-icon-sm sidebar-close-btn" type="button" aria-label="Cerrar menú">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <button id="btn-sidebar-search" class="sidebar-search-btn" type="button">
+          <span class="sidebar-search-left">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Buscar tickets...</span>
+          </span>
+          <span class="kbd-hint">⌘K</span>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <nav id="sidebar-nav">
+          <button class="nav-item active" data-view="tickets" type="button">
+            <span class="nav-item-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>
+              <span class="nav-item-label">Tickets</span>
+            </span>
+            <span id="sidebar-tickets-badge" class="nav-count nav-count-coral" style="display:none;">0</span>
+          </button>
+
+          <button class="nav-item" data-view="dashboard" id="nav-dashboard" style="display:none;" type="button">
+            <span class="nav-item-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              <span class="nav-item-label">Métricas</span>
+            </span>
+          </button>
+
+          <button class="nav-item" data-view="invitaciones" id="nav-invitaciones" style="display:none;" type="button">
+            <span class="nav-item-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              <span class="nav-item-label">Invitaciones</span>
+            </span>
+          </button>
+
+          <button class="nav-item" data-view="usuarios" id="nav-usuarios" style="display:none;" type="button">
+            <span class="nav-item-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span class="nav-item-label">Usuarios</span>
+            </span>
+          </button>
+
+          <button class="nav-item" data-view="categorias" id="nav-categorias" style="display:none;" type="button">
+            <span class="nav-item-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+              <span class="nav-item-label">Categorías</span>
+            </span>
+          </button>
+        </nav>
+
+        <!-- Vistas rápidas dinámicas según rol -->
+        <div id="sidebar-views" class="sidebar-section"></div>
+
+        <!-- Colas / Categorías dinámicas -->
+        <div id="sidebar-queues" class="sidebar-section"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="sidebar-invite-shortcut" class="nav-item" style="display:none;" type="button">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+            <span class="nav-item-label">Invitar miembro</span>
+          </span>
+        </button>
+
+        <div class="sidebar-user-card">
+          <div class="sidebar-user-meta">
+            <span id="sidebar-user-avatar" class="avatar avatar-md avatar-tone-0">--</span>
+            <div class="sidebar-user-text">
+              <div id="header-user-name" class="sidebar-user-name">Cargando...</div>
+              <div id="header-user-email" class="sidebar-user-email">...</div>
+            </div>
+          </div>
+          <button id="btn-logout" class="btn btn-ghost btn-icon-sm" type="button" title="Cerrar sesión" aria-label="Cerrar sesión">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
     </aside>
 
-    <main class="main-content">
-      <div id="view-feedback"></div>
-      <div id="view-container"></div>
-    </main>
+    <!-- Espacio de trabajo principal -->
+    <div class="main-workspace">
+      <header class="workspace-topbar">
+        <div class="topbar-left">
+          <button id="btn-mobile-menu" class="btn btn-ghost btn-icon mobile-menu-btn" type="button" aria-label="Abrir menú">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <div class="topbar-title-group">
+            <span id="topbar-icon" style="display:inline-flex;color:var(--color-text-secondary);"></span>
+            <h1 id="topbar-title" class="topbar-title">Tickets</h1>
+            <span id="topbar-filter-pill"></span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-theme-toggle" class="btn btn-secondary btn-icon" data-theme-toggle type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro"></button>
+          <div id="topbar-actions" class="topbar-actions"></div>
+        </div>
+      </header>
+
+      <div id="workspace-toolbar-slot"></div>
+
+      <main id="view-scroll" class="view-scroll">
+        <div id="view-feedback"></div>
+        <div id="view-container" style="display:flex;flex-direction:column;flex:1;min-height:0;"></div>
+      </main>
+    </div>
   </div>
+
+  <!-- Barra de navegación rápida inferior en móvil -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Navegación móvil"></nav>
 
   <!-- Contenedor dinámico de Modales -->
   <div id="modal-root"></div>
+
+  <!-- Contenedor dinámico de Toasts -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <script type="module" src="/assets/js/app.js"></script>
 </body>

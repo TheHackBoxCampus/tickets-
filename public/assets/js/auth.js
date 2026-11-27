@@ -1,9 +1,11 @@
 /**
- * auth.js — Control de sesión y autenticación (Google OIDC y Dev Login)
+ * auth.js — Control de sesión y autenticación mediante Google OIDC + Bearer Invitation Token
  */
 import { api } from './api.js';
 import { renderAlert } from './components.js';
+import { initThemeToggle } from './theme.js';
 
+const INVITATION_STORAGE_KEY = 'hd_invitation_token';
 let currentUser = null;
 
 export function getCurrentUser() {
@@ -30,20 +32,6 @@ export async function checkSession() {
 }
 
 /**
- * Autenticación de desarrollo rápido
- */
-export async function devLogin(identifier) {
-  const res = await api.post('/api/v1/auth/dev-login', { identifier });
-  if (res.data && res.data.user) {
-    currentUser = res.data.user;
-    if (res.data.csrf_token) {
-      api.setCsrfToken(res.data.csrf_token);
-    }
-  }
-  return res;
-}
-
-/**
  * Cierre de sesión seguro
  */
 export async function logout() {
@@ -51,99 +39,92 @@ export async function logout() {
     await api.post('/api/v1/auth/logout', {});
   } finally {
     currentUser = null;
+    sessionStorage.removeItem(INVITATION_STORAGE_KEY);
     window.location.href = '/index.html';
   }
+}
+
+/**
+ * Captura el token de invitación desde la URL sin exponerlo en inputs visibles
+ * y limpia el parámetro de la barra de direcciones.
+ */
+function captureInvitationTokenFromUrl() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const tokenFromUrl = urlParams.get('token');
+
+  if (tokenFromUrl && tokenFromUrl.trim() !== '') {
+    const cleanToken = tokenFromUrl.trim();
+    sessionStorage.setItem(INVITATION_STORAGE_KEY, cleanToken);
+
+    urlParams.delete('token');
+    const nextSearch = urlParams.toString();
+    const cleanUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '');
+    window.history.replaceState({}, document.title, cleanUrl);
+
+    return cleanToken;
+  }
+
+  return sessionStorage.getItem(INVITATION_STORAGE_KEY) || '';
 }
 
 // Inicialización automática en index.html
 if (window.location.pathname.endsWith('index.html') || window.location.pathname === '/') {
   document.addEventListener('DOMContentLoaded', async () => {
+    initThemeToggle();
     const feedbackEl = document.getElementById('auth-feedback');
-    const devLoginForm = document.getElementById('dev-login-form');
-    const invitationInput = document.getElementById('invitation-token-input');
     const googleBtn = document.getElementById('btn-google-login');
 
-    // Revisar si viene un error en la URL (?error=...)
     const urlParams = new URLSearchParams(window.location.search);
     const errorFromUrl = urlParams.get('error');
+    const invitationToken = captureInvitationTokenFromUrl();
+
     if (errorFromUrl && feedbackEl) {
       feedbackEl.innerHTML = renderAlert(decodeURIComponent(errorFromUrl));
-    }
-
-    // Extraer token de invitación de la URL (?token=...)
-    const tokenFromUrl = urlParams.get('token');
-    if (tokenFromUrl && invitationInput) {
-      invitationInput.value = tokenFromUrl;
-      if (feedbackEl && !errorFromUrl) {
-        feedbackEl.innerHTML = renderAlert('Token de invitación detectado. Inicia sesión con tu cuenta de Google autorizada.', 'info');
-      }
+    } else if (invitationToken && feedbackEl) {
+      feedbackEl.innerHTML = renderAlert(
+        'Invitación verificada. Continúa con tu cuenta de Google autorizada para activar tu acceso.',
+        'info',
+      );
     }
 
     // Verificar si ya está logueado
     const user = await checkSession();
     if (user) {
+      sessionStorage.removeItem(INVITATION_STORAGE_KEY);
       window.location.href = '/dashboard.html';
       return;
     }
 
-    // Manejar clic en Botón de Google Sign-In
+    // Manejar clic en Botón de Google Sign-In enviando el token vía Authorization: Bearer
     if (googleBtn) {
       googleBtn.addEventListener('click', async () => {
-        const token = invitationInput ? invitationInput.value.trim() : '';
-        const endpoint = '/api/v1/auth/google-url' + (token ? `?token=${encodeURIComponent(token)}` : '');
+        const storedToken = sessionStorage.getItem(INVITATION_STORAGE_KEY) || '';
+        const requestOptions = storedToken
+          ? { headers: { Authorization: `Bearer ${storedToken}` } }
+          : {};
 
         try {
           googleBtn.disabled = true;
-          const res = await api.get(endpoint);
+          const res = await api.get('/api/v1/auth/google-url', requestOptions);
 
           if (res.status === 'success' && res.url) {
-            // Redirigir al flujo de autorización de Google
             window.location.href = res.url;
             return;
           }
 
-          if (res.code === 'GOOGLE_NOT_CONFIGURED') {
-            if (feedbackEl) {
-              feedbackEl.innerHTML = `
-                <div class="alert alert-info" style="line-height:1.5;">
-                  <strong>Autenticación con Google (OpenID Connect):</strong><br>
-                  Para usar el login real de Google, debes ingresar tus credenciales (Client ID y Secret de Google Cloud) en el archivo <code>.env</code>.<br><br>
-                  💡 <strong>Para probar la aplicación inmediatamente en local:</strong> Utiliza el <strong>Acceso Rápido de Desarrollo</strong> abajo para iniciar sesión como Administrador, Agente o Solicitante.
-                </div>
-              `;
-            }
-          } else {
-            if (feedbackEl) feedbackEl.innerHTML = renderAlert(res.message || 'Error al conectar con Google OAuth');
+          if (feedbackEl) {
+            feedbackEl.innerHTML = renderAlert(
+              res.message || 'No fue posible iniciar la autenticación con Google.',
+            );
           }
         } catch (err) {
           if (feedbackEl) {
-            feedbackEl.innerHTML = renderAlert(err.message || 'Error al iniciar conexión con Google');
+            feedbackEl.innerHTML = renderAlert(
+              err.message || 'Error al iniciar conexión con Google.',
+            );
           }
         } finally {
           googleBtn.disabled = false;
-        }
-      });
-    }
-
-    // Manejar login rápido de desarrollo
-    if (devLoginForm) {
-      devLoginForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const submitBtn = devLoginForm.querySelector('button[type="submit"]');
-        const roleSelect = document.getElementById('dev-role-select');
-        const identifier = roleSelect ? roleSelect.value : 'admin@helpdesk.local';
-
-        try {
-          if (submitBtn) submitBtn.disabled = true;
-          if (feedbackEl) feedbackEl.innerHTML = '';
-          await devLogin(identifier);
-          window.location.href = '/dashboard.html';
-        } catch (err) {
-          if (feedbackEl) {
-            feedbackEl.innerHTML = renderAlert(err.message || 'Error en inicio de sesión');
-          }
-        } finally {
-          if (submitBtn) submitBtn.disabled = false;
         }
       });
     }
