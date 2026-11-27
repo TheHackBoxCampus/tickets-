@@ -656,11 +656,10 @@ function renderTicketsToolbar(slot) {
           ${catOpts}
         </select>
 
-        ${
-          hasActiveFilter
-            ? '<button id="btn-reset-filters" class="btn btn-ghost btn-sm" type="button">Limpiar</button>'
-            : ''
-        }
+        ${hasActiveFilter
+      ? '<button id="btn-reset-filters" class="btn btn-ghost btn-sm" type="button">Limpiar</button>'
+      : ''
+    }
       </div>
 
       <div class="segmented-control" role="group" aria-label="Modo de vista">
@@ -944,11 +943,10 @@ function renderTicketsList(container, tickets) {
           </div>
         </td>
         <td>
-          ${
-            t.encargado_nombre
-              ? `<div style="display:flex;align-items:center;gap:6px;">${renderAvatar(t.encargado_nombre, 'xs')}<span>${escapeHTML(t.encargado_nombre)}</span></div>`
-              : '<span style="color:var(--color-text-subtle);">Sin asignar</span>'
-          }
+          ${t.encargado_nombre
+          ? `<div style="display:flex;align-items:center;gap:6px;">${renderAvatar(t.encargado_nombre, 'xs')}<span>${escapeHTML(t.encargado_nombre)}</span></div>`
+          : '<span style="color:var(--color-text-subtle);">Sin asignar</span>'
+        }
         </td>
         <td style="color:var(--color-text-muted);white-space:nowrap;">${escapeHTML(formatRelativeTime(t.fecha_creacion))}</td>
         <td>
@@ -1067,37 +1065,22 @@ function showNuevoTicketModal() {
             </div>
             <div class="form-group" style="margin-bottom:0;margin-top:var(--space-3);">
               <label class="form-label" for="ticket-imagen">Imagen adjunta (opcional)</label>
-
-              <div class="file-dropzone" id="ticket-dropzone">
-                <input
-                  type="file"
-                  id="ticket-imagen"
-                  class="file-dropzone-input"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                >
-                <div class="file-dropzone-info">
-                  <span class="file-dropzone-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              <input type="file" id="ticket-imagen" class="sr-only" accept="image/jpeg,image/png,image/webp,image/gif">
+              <div id="ticket-file-zone" class="file-upload-zone" tabindex="0" role="button" aria-label="Seleccionar imagen adjunta">
+                <div class="file-upload-info">
+                  <span id="ticket-file-preview" class="file-upload-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                   </span>
-                  <div class="file-dropzone-text">
-                    <span class="file-dropzone-title" id="ticket-file-label">Haz clic en examinar para subir una imagen</span>
-                    <span class="file-dropzone-hint">JPG, PNG, WEBP o GIF · Máx. 5 MB</span>
+                  <div class="file-upload-text">
+                    <div class="file-upload-status">✓ Imagen lista para subir</div>
+                    <div id="ticket-file-name" class="file-upload-title">Subir o arrastrar captura</div>
+                    <div id="ticket-file-meta" class="file-upload-hint">JPG, PNG, WEBP o GIF · Máx. 5 MB</div>
                   </div>
                 </div>
-                <span class="file-dropzone-badge">Examinar</span>
-              </div>
-
-              <div class="file-preview-card" id="ticket-file-preview">
-                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                  <img id="ticket-preview-img" class="file-preview-thumb" src="" alt="Vista previa">
-                  <div style="min-width:0;">
-                    <div id="ticket-preview-name" style="font-size:var(--font-size-xs);font-weight:500;color:var(--color-text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-                    <div id="ticket-preview-size" style="font-size:var(--font-size-2xs);color:var(--color-text-muted);"></div>
-                  </div>
+                <div class="file-upload-actions">
+                  <span id="btn-select-imagen" class="btn btn-secondary btn-sm">Elegir</span>
+                  <button type="button" id="btn-clear-imagen" class="btn btn-danger-outline btn-sm" style="display:none;">Quitar</button>
                 </div>
-                <button type="button" class="btn btn-ghost btn-icon-sm" id="btn-remove-imagen" title="Quitar imagen" aria-label="Quitar imagen">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
               </div>
             </div>
           </div>
@@ -1111,6 +1094,89 @@ function showNuevoTicketModal() {
   `;
 
   bindModalCloseHandlers();
+
+  // funcion de mueve y arrastre y previsualizador 
+    const fileInput = document.getElementById('ticket-imagen');
+    const fileZone = document.getElementById('ticket-file-zone');
+    const fileNameEl = document.getElementById('ticket-file-name');
+    const fileMetaEl = document.getElementById('ticket-file-meta');
+    const filePreviewEl = document.getElementById('ticket-file-preview');
+    const selectFileBtn = document.getElementById('btn-select-imagen');
+    const clearFileBtn = document.getElementById('btn-clear-imagen');
+    const defaultIconSvg = filePreviewEl?.innerHTML || '';
+    let previewObjectUrl = null;
+
+    const updateFileUI = (file) => {
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
+
+      if (!file) {
+        fileZone?.classList.remove('has-file');
+        if (fileNameEl) fileNameEl.textContent = 'Subir o arrastrar captura';
+        if (fileMetaEl) fileMetaEl.textContent = 'JPG, PNG, WEBP o GIF · Máx. 5 MB';
+        if (filePreviewEl) filePreviewEl.innerHTML = defaultIconSvg;
+        if (selectFileBtn) selectFileBtn.textContent = 'Elegir';
+        if (clearFileBtn) clearFileBtn.style.display = 'none';
+        return;
+      }
+
+      const sizeKb = file.size < 1024 * 1024
+        ? `${Math.max(1, Math.round(file.size / 1024))} KB`
+        : `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+
+      fileZone?.classList.add('has-file');
+      if (fileNameEl) fileNameEl.textContent = file.name;
+      if (fileMetaEl) fileMetaEl.textContent = sizeKb;
+      if (selectFileBtn) selectFileBtn.textContent = 'Cambiar';
+      if (clearFileBtn) clearFileBtn.style.display = 'inline-flex';
+
+      if (filePreviewEl && file.type.startsWith('image/')) {
+        previewObjectUrl = URL.createObjectURL(file);
+        filePreviewEl.innerHTML = `<img src="${previewObjectUrl}" alt="Vista previa">`;
+      }
+    };
+
+    fileZone?.addEventListener('click', (e) => {
+      if (e.target.closest('#btn-clear-imagen')) return;
+      fileInput?.click();
+    });
+
+    fileZone?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput?.click();
+      }
+    });
+
+    fileZone?.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      fileZone.classList.add('is-dragover');
+    });
+
+    fileZone?.addEventListener('dragleave', () => {
+      fileZone.classList.remove('is-dragover');
+    });
+
+    fileZone?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      fileZone.classList.remove('is-dragover');
+      if (e.dataTransfer?.files?.length && fileInput) {
+        fileInput.files = e.dataTransfer.files;
+        updateFileUI(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput?.addEventListener('change', () => {
+      updateFileUI(fileInput.files?.[0] || null);
+    });
+
+    clearFileBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (fileInput) fileInput.value = '';
+      updateFileUI(null);
+    });
 
   document.getElementById('form-nuevo-ticket')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1242,8 +1308,8 @@ async function showDetalleTicketModal(idTicket) {
 
     const intervencionesHtml = intervenciones.length
       ? intervenciones
-          .map(
-            (i) => `
+        .map(
+          (i) => `
           <div class="intervention-item ${Number(i.es_solucion) === 1 ? 'is-solution' : ''}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:var(--font-size-xs);color:var(--color-text-muted);">
               <span><strong>${escapeHTML(i.encargado_nombre)}</strong> · <span style="text-transform:capitalize;">${escapeHTML(i.tipo)}</span></span>
@@ -1253,14 +1319,14 @@ async function showDetalleTicketModal(idTicket) {
             <p style="margin-top:6px;font-size:var(--font-size-sm);white-space:pre-wrap;">${escapeHTML(i.descripcion)}</p>
           </div>
         `,
-          )
-          .join('')
+        )
+        .join('')
       : '<p style="font-size:var(--font-size-xs);color:var(--color-text-muted);">Sin intervenciones registradas aún.</p>';
 
     const comentariosHtml = comentarios.length
       ? comentarios
-          .map(
-            (c) => `
+        .map(
+          (c) => `
           <div class="comment-item">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--font-size-xs);color:var(--color-text-muted);">
               <div style="display:flex;align-items:center;gap:6px;">
@@ -1273,8 +1339,8 @@ async function showDetalleTicketModal(idTicket) {
             <p style="margin-top:6px;font-size:var(--font-size-sm);white-space:pre-wrap;">${escapeHTML(c.comentario)}</p>
           </div>
         `,
-          )
-          .join('')
+        )
+        .join('')
       : '<p style="font-size:var(--font-size-xs);color:var(--color-text-muted);">No hay comentarios todavía.</p>';
 
     const historialHtml = historial
@@ -1336,9 +1402,8 @@ async function showDetalleTicketModal(idTicket) {
                   <div class="detail-description-box">${escapeHTML(ticket.descripcion)}</div>
                 </div>
 
-                ${
-                  ticket.multimedia_url
-                    ? `
+                ${ticket.multimedia_url
+        ? `
                   <div class="detail-section">
                     <div class="detail-section-title">Evidencia adjunta</div>
                     <a href="${escapeHTML(ticket.multimedia_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;">
@@ -1350,8 +1415,8 @@ async function showDetalleTicketModal(idTicket) {
                     </a>
                   </div>
                 `
-                    : ''
-                }
+        : ''
+      }
 
                 ${adminPanelHtml}
                 ${agentePanelHtml}
@@ -1364,9 +1429,8 @@ async function showDetalleTicketModal(idTicket) {
                 <div class="detail-section">
                   <div class="detail-section-title">Comentarios (${comentarios.length})</div>
                   <div style="margin-bottom:var(--space-3);">${comentariosHtml}</div>
-                  ${
-                    canComment
-                      ? `
+                  ${canComment
+        ? `
                     <form id="form-comentario">
                       <div class="form-group" style="margin-bottom:var(--space-2);">
                         <textarea id="comentario-texto" class="form-textarea" style="min-height:76px;" required placeholder="Escribe una actualización o pregunta..."></textarea>
@@ -1374,8 +1438,8 @@ async function showDetalleTicketModal(idTicket) {
                       <button type="submit" class="btn btn-secondary btn-sm">Publicar comentario</button>
                     </form>
                   `
-                      : '<p style="font-size:var(--font-size-xs);color:var(--color-text-muted);">El ticket está resuelto y cerrado para nuevos comentarios.</p>'
-                  }
+        : '<p style="font-size:var(--font-size-xs);color:var(--color-text-muted);">El ticket está resuelto y cerrado para nuevos comentarios.</p>'
+      }
                 </div>
               </div>
 
@@ -1563,10 +1627,10 @@ async function renderDashboardView(container) {
 
     const prioHtml = (m.por_prioridad || []).length
       ? m.por_prioridad
-          .map((p) => {
-            const count = Number(p.total) || 0;
-            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-            return `
+        .map((p) => {
+          const count = Number(p.total) || 0;
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          return `
               <div class="metric-bar-row">
                 <div class="metric-bar-header">
                   <span>${renderPrioritySignal(p.prioridad, true)}</span>
@@ -1577,8 +1641,8 @@ async function renderDashboardView(container) {
                 </div>
               </div>
             `;
-          })
-          .join('')
+        })
+        .join('')
       : '<p style="font-size:var(--font-size-xs);color:var(--color-text-muted);">Sin datos de prioridad.</p>';
 
     const catHtml = (m.por_categoria || [])
@@ -1757,10 +1821,9 @@ async function loadInvitacionesTable() {
         <td style="font-size:var(--font-size-xs);color:var(--color-text-muted);">${escapeHTML(new Date(i.fecha_expiracion).toLocaleString('es-ES'))}</td>
         <td style="font-size:var(--font-size-xs);">${escapeHTML(i.admin_creador)}</td>
         <td>
-          ${
-            i.estado_invitacion === 'pendiente'
-              ? `<button class="btn btn-danger-outline btn-sm btn-revocar-inv" data-id="${escapeHTML(i.id_invitacion)}" data-email="${escapeHTML(i.email)}" type="button">Revocar</button>`
-              : '<span style="color:var(--color-text-subtle);font-size:var(--font-size-xs);">—</span>'
+          ${i.estado_invitacion === 'pendiente'
+            ? `<button class="btn btn-danger-outline btn-sm btn-revocar-inv" data-id="${escapeHTML(i.id_invitacion)}" data-email="${escapeHTML(i.email)}" type="button">Revocar</button>`
+            : '<span style="color:var(--color-text-subtle);font-size:var(--font-size-xs);">—</span>'
           }
         </td>
       </tr>
@@ -1780,11 +1843,10 @@ async function loadInvitacionesTable() {
           <span>Rol: ${renderRolBadge(i.rol)}</span>
           <span>Expira: ${escapeHTML(new Date(i.fecha_expiracion).toLocaleDateString('es-ES'))}</span>
         </div>
-        ${
-          i.estado_invitacion === 'pendiente'
+        ${i.estado_invitacion === 'pendiente'
             ? `<button class="btn btn-danger-outline btn-sm btn-revocar-inv" data-id="${escapeHTML(i.id_invitacion)}" data-email="${escapeHTML(i.email)}" type="button">Revocar invitación</button>`
             : ''
-        }
+          }
       </div>
     `,
       )
@@ -1863,11 +1925,10 @@ async function renderUsuariosView(container) {
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm btn-edit-user" data-id="${escapeHTML(u.id_usuario)}" type="button">Editar</button>
-            ${
-              Number(u.id_usuario) !== Number(state.currentUser.id_usuario)
-                ? `<button class="btn btn-ghost btn-sm btn-toggle-estado" data-id="${escapeHTML(u.id_usuario)}" data-estado="${escapeHTML(u.estado_cuenta)}" type="button">${u.estado_cuenta === 'activo' ? 'Desactivar' : 'Activar'}</button>`
-                : '<span style="font-size:var(--font-size-xs);color:var(--color-text-subtle);align-self:center;">(Tú)</span>'
-            }
+            ${Number(u.id_usuario) !== Number(state.currentUser.id_usuario)
+            ? `<button class="btn btn-ghost btn-sm btn-toggle-estado" data-id="${escapeHTML(u.id_usuario)}" data-estado="${escapeHTML(u.estado_cuenta)}" type="button">${u.estado_cuenta === 'activo' ? 'Desactivar' : 'Activar'}</button>`
+            : '<span style="font-size:var(--font-size-xs);color:var(--color-text-subtle);align-self:center;">(Tú)</span>'
+          }
           </div>
         </td>
       </tr>
@@ -1893,11 +1954,10 @@ async function renderUsuariosView(container) {
           ${renderRolBadge(u.rol)}
           <div style="display:flex;gap:6px;">
             <button class="btn btn-secondary btn-sm btn-edit-user" data-id="${escapeHTML(u.id_usuario)}" type="button">Editar</button>
-            ${
-              Number(u.id_usuario) !== Number(state.currentUser.id_usuario)
-                ? `<button class="btn btn-ghost btn-sm btn-toggle-estado" data-id="${escapeHTML(u.id_usuario)}" data-estado="${escapeHTML(u.estado_cuenta)}" type="button">${u.estado_cuenta === 'activo' ? 'Desactivar' : 'Activar'}</button>`
-                : ''
-            }
+            ${Number(u.id_usuario) !== Number(state.currentUser.id_usuario)
+            ? `<button class="btn btn-ghost btn-sm btn-toggle-estado" data-id="${escapeHTML(u.id_usuario)}" data-estado="${escapeHTML(u.estado_cuenta)}" type="button">${u.estado_cuenta === 'activo' ? 'Desactivar' : 'Activar'}</button>`
+            : ''
+          }
           </div>
         </div>
       </div>
