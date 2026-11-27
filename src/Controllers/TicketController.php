@@ -2,10 +2,10 @@
 declare(strict_types=1);
 
 namespace App\Controllers;
-
 use App\Middlewares\AuthMiddleware;
 use App\Middlewares\RoleMiddleware;
 use App\Services\TicketService;
+use App\Services\TicketPdfService;
 use Flight;
 use Throwable;
 
@@ -41,12 +41,13 @@ final class TicketController
         if (!AuthMiddleware::handle()) return;
 
         $currentUser = Flight::get('currentUser');
-        $data = Flight::request()->data->getData();
+        $data = Flight::request()->data->getData() ?: $_POST;
 
         $titulo = (string)($data['titulo'] ?? '');
         $descripcion = (string)($data['descripcion'] ?? '');
         $prioridad = (string)($data['prioridad'] ?? 'media');
         $idCategoria = (int)($data['id_categoria'] ?? 0);
+        $archivoImagen = $_FILES['imagen'] ?? null;
 
         if ($idCategoria <= 0) {
             Flight::json(['status' => 'error', 'message' => 'Debe seleccionar una categoría válida'], 400);
@@ -59,7 +60,8 @@ final class TicketController
                 $titulo,
                 $descripcion,
                 $prioridad,
-                $idCategoria
+                $idCategoria,
+                $archivoImagen
             );
             Flight::json([
                 'status' => 'success',
@@ -189,6 +191,30 @@ final class TicketController
             ], 201);
         } catch (Throwable $e) {
             Flight::json(['status' => 'error', 'message' => $e->getMessage()], 400);
+        }
+    }
+    
+    public function descargarPdf(string $id): void
+    {
+        if (!AuthMiddleware::handle()) return;
+
+        $currentUser = Flight::get('currentUser');
+
+        try {
+            $detalle = $this->ticketService->obtenerDetalle($id, $currentUser);
+            $pdfService = new TicketPdfService();
+            $pdfBinary = $pdfService->generarHistorialPdf($detalle);
+            $shortCode = 'HD-' . strtoupper(substr($id, 0, 6));
+
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="ticket-' . $shortCode . '-historial.pdf"');
+            header('Content-Length: ' . strlen($pdfBinary));
+            header('Cache-Control: private, max-age=0, must-revalidate');
+            echo $pdfBinary;
+            exit;
+        } catch (Throwable $e) {
+            $code = str_contains($e->getMessage(), 'permisos') ? 403 : 400;
+            Flight::json(['status' => 'error', 'message' => $e->getMessage()], $code);
         }
     }
 }

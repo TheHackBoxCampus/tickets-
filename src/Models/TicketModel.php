@@ -15,18 +15,19 @@ final class TicketModel
         $this->db = Database::getConnection();
     }
 
-    public function create(
+   public function create(
         string $idTicket,
         string $titulo,
         string $descripcion,
         string $prioridad,
         int $idCategoria,
         int $usuarioGenerador,
-        int $idEstado
+        int $idEstado,
+        ?string $multimedia = null
     ): bool {
         $stmt = $this->db->prepare('
-            INSERT INTO tickets (id_ticket, titulo, descripcion, prioridad, id_estado, id_categoria, usuario_generador, encargado)
-            VALUES (:id, :titulo, :descripcion, :prioridad, :id_estado, :id_categoria, :usuario_generador, NULL)
+            INSERT INTO tickets (id_ticket, titulo, descripcion, prioridad, id_estado, id_categoria, usuario_generador, encargado, multimedia)
+            VALUES (:id, :titulo, :descripcion, :prioridad, :id_estado, :id_categoria, :usuario_generador, NULL, :multimedia)
         ');
         return $stmt->execute([
             ':id' => $idTicket,
@@ -35,14 +36,15 @@ final class TicketModel
             ':prioridad' => $prioridad,
             ':id_estado' => $idEstado,
             ':id_categoria' => $idCategoria,
-            ':usuario_generador' => $usuarioGenerador
+            ':usuario_generador' => $usuarioGenerador,
+            ':multimedia' => $multimedia
         ]);
     }
 
     public function findById(string $idTicket): ?array
     {
         $stmt = $this->db->prepare('
-            SELECT t.id_ticket, t.titulo, t.descripcion, t.prioridad, t.fecha_creacion,
+            SELECT t.id_ticket, t.titulo, t.descripcion, t.multimedia, t.prioridad, t.fecha_creacion,
                    t.id_estado, e.codigo AS estado_codigo, e.nombre AS estado_nombre, e.es_final,
                    t.id_categoria, c.nombre AS categoria_nombre,
                    t.usuario_generador, ug.nombre AS solicitante_nombre, ug.email AS solicitante_email,

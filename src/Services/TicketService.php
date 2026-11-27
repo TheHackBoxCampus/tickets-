@@ -23,6 +23,7 @@ final class TicketService
     private ComentarioModel $comentarioModel;
     private HistorialModel $historialModel;
     private UsuarioModel $usuarioModel;
+    private S3StorageService $s3Service;
     private PDO $db;
 
     public function __construct()
@@ -33,11 +34,18 @@ final class TicketService
         $this->comentarioModel = new ComentarioModel();
         $this->historialModel = new HistorialModel();
         $this->usuarioModel = new UsuarioModel();
+        $this->s3Service = new S3StorageService();
         $this->db = Database::getConnection();
     }
 
-    public function crearTicket(int $idUsuarioGenerador, string $titulo, string $descripcion, string $prioridad, int $idCategoria): array
-    {
+    public function crearTicket(
+        int $idUsuarioGenerador,
+        string $titulo,
+        string $descripcion,
+        string $prioridad,
+        int $idCategoria,
+        ?array $archivoImagen = null
+    ): array {
         $titulo = trim($titulo);
         $descripcion = trim($descripcion);
         $prioridad = strtolower(trim($prioridad));
@@ -59,6 +67,7 @@ final class TicketService
             throw new RuntimeException('Estado inicial "abierto" no configurado en la base de datos.');
         }
 
+        $multimediaKey = $this->s3Service->uploadTicketImage($archivoImagen);
         $idTicket = Uuid::uuid4()->toString();
 
         $this->db->beginTransaction();
@@ -70,7 +79,8 @@ final class TicketService
                 $prioridad,
                 $idCategoria,
                 $idUsuarioGenerador,
-                (int)$estadoAbierto['id_estado']
+                (int)$estadoAbierto['id_estado'],
+                $multimediaKey
             );
 
             $this->historialModel->create(
@@ -86,6 +96,7 @@ final class TicketService
             return $this->ticketModel->findById($idTicket) ?? [];
         } catch (\Throwable $e) {
             $this->db->rollBack();
+            $this->s3Service->deleteObject($multimediaKey);
             throw new RuntimeException('Error al crear el ticket: ' . $e->getMessage(), 0, $e);
         }
     }
@@ -124,6 +135,15 @@ final class TicketService
             throw new RuntimeException('Solo puede acceder a los tickets asignados a su cargo.');
         }
 
+        $ticket['multimedia_url'] = null;
+        if (!empty($ticket['multimedia'])) {
+            try {
+                $ticket['multimedia_url'] = $this->s3Service->getPresignedUrl((string)$ticket['multimedia']);
+            } catch (\Throwable) {
+                $ticket['multimedia_url'] = null;
+            }
+        }
+        
         return [
             'ticket' => $ticket,
             'intervenciones' => $this->intervencionModel->findByTicket($idTicket),

@@ -73,6 +73,7 @@ final class ApiRoutes
         Flight::route('GET /api/v1/tickets', [$ticketController, 'index']);
         Flight::route('POST /api/v1/tickets', [$ticketController, 'store']);
         Flight::route('GET /api/v1/tickets/@id:[a-f0-9\-]+', [$ticketController, 'show']);
+        Flight::route('GET /api/v1/tickets/@id:[a-f0-9\-]+/pdf', [$ticketController, 'descargarPdf']);
         Flight::route('POST /api/v1/tickets/@id:[a-f0-9\-]+/asignar', [$ticketController, 'asignar']);
         Flight::route('POST /api/v1/tickets/@id:[a-f0-9\-]+/estado', [$ticketController, 'cambiarEstado']);
         Flight::route('POST /api/v1/tickets/@id:[a-f0-9\-]+/intervenciones', [$ticketController, 'intervenir']);

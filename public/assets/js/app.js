@@ -1065,8 +1065,42 @@ function showNuevoTicketModal() {
               <label class="form-label" for="ticket-desc">Descripción detallada</label>
               <textarea id="ticket-desc" class="form-textarea" required placeholder="Indica qué ocurrió, mensajes de error y pasos realizados..."></textarea>
             </div>
-          </div>
+            <div class="form-group" style="margin-bottom:0;margin-top:var(--space-3);">
+              <label class="form-label" for="ticket-imagen">Imagen adjunta (opcional)</label>
 
+              <div class="file-dropzone" id="ticket-dropzone">
+                <input
+                  type="file"
+                  id="ticket-imagen"
+                  class="file-dropzone-input"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                >
+                <div class="file-dropzone-info">
+                  <span class="file-dropzone-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                  </span>
+                  <div class="file-dropzone-text">
+                    <span class="file-dropzone-title" id="ticket-file-label">Haz clic en examinar para subir una imagen</span>
+                    <span class="file-dropzone-hint">JPG, PNG, WEBP o GIF · Máx. 5 MB</span>
+                  </div>
+                </div>
+                <span class="file-dropzone-badge">Examinar</span>
+              </div>
+
+              <div class="file-preview-card" id="ticket-file-preview">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <img id="ticket-preview-img" class="file-preview-thumb" src="" alt="Vista previa">
+                  <div style="min-width:0;">
+                    <div id="ticket-preview-name" style="font-size:var(--font-size-xs);font-weight:500;color:var(--color-text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                    <div id="ticket-preview-size" style="font-size:var(--font-size-2xs);color:var(--color-text-muted);"></div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-ghost btn-icon-sm" id="btn-remove-imagen" title="Quitar imagen" aria-label="Quitar imagen">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Cancelar</button>
             <button type="submit" class="btn btn-primary" id="btn-submit-ticket">Crear ticket</button>
@@ -1081,14 +1115,20 @@ function showNuevoTicketModal() {
   document.getElementById('form-nuevo-ticket')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const submitBtn = document.getElementById('btn-submit-ticket');
-    const titulo = document.getElementById('ticket-titulo').value;
-    const id_categoria = document.getElementById('ticket-cat').value;
-    const prioridad = document.getElementById('ticket-prio').value;
-    const descripcion = document.getElementById('ticket-desc').value;
+    const formData = new FormData();
+    formData.append('titulo', document.getElementById('ticket-titulo').value);
+    formData.append('id_categoria', document.getElementById('ticket-cat').value);
+    formData.append('prioridad', document.getElementById('ticket-prio').value);
+    formData.append('descripcion', document.getElementById('ticket-desc').value);
+
+    const fileInput = document.getElementById('ticket-imagen');
+    if (fileInput?.files && fileInput.files[0]) {
+      formData.append('imagen', fileInput.files[0]);
+    }
 
     try {
       if (submitBtn) submitBtn.disabled = true;
-      await api.post('/api/v1/tickets', { titulo, descripcion, prioridad, id_categoria });
+      await api.post('/api/v1/tickets', formData);
       closeModal();
       showToast('Ticket registrado exitosamente.', 'success');
       await renderTicketsView(document.getElementById('view-container'), true);
@@ -1268,9 +1308,20 @@ async function showDetalleTicketModal(idTicket) {
               </div>
               <h3 style="font-size:var(--font-size-lg);line-height:1.3;">${escapeHTML(ticket.titulo)}</h3>
             </div>
-            <button type="button" class="btn btn-ghost btn-icon-sm" id="btn-cerrar-modal" aria-label="Cerrar">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            </button>
+             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <a
+                href="/api/v1/tickets/${escapeHTML(ticket.id_ticket)}/pdf"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-secondary btn-sm"
+                title="Descargar historial en PDF"
+              >
+                Descargar PDF
+              </a>
+              <button type="button" class="btn btn-ghost btn-icon-sm" id="btn-cerrar-modal" aria-label="Cerrar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
           </div>
 
           <div class="modal-body">
@@ -1284,6 +1335,23 @@ async function showDetalleTicketModal(idTicket) {
                   <div class="detail-section-title">Descripción del incidente</div>
                   <div class="detail-description-box">${escapeHTML(ticket.descripcion)}</div>
                 </div>
+
+                ${
+                  ticket.multimedia_url
+                    ? `
+                  <div class="detail-section">
+                    <div class="detail-section-title">Evidencia adjunta</div>
+                    <a href="${escapeHTML(ticket.multimedia_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;">
+                      <img
+                        src="${escapeHTML(ticket.multimedia_url)}"
+                        alt="Adjunto del ticket"
+                        style="max-width:100%;max-height:280px;border-radius:var(--radius-md);border:1px solid var(--color-border-subtle);object-fit:contain;"
+                      >
+                    </a>
+                  </div>
+                `
+                    : ''
+                }
 
                 ${adminPanelHtml}
                 ${agentePanelHtml}
